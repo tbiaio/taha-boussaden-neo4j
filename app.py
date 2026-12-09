@@ -1,22 +1,19 @@
-from getpass import getpass
-
 from neo4j import GraphDatabase
 
 uri = "bolt://127.0.0.1:7687"
-username = "neo4j"
-password = getpass("password:")
 
-with GraphDatabase.driver(uri, auth=(username, password)) as driver:
+with GraphDatabase.driver(uri) as driver:
     driver.verify_connectivity()
 
     with driver.session(database="neo4j") as session:
+        print("stations disponibles:")
         result = session.run(
             "MATCH (s:station) RETURN s.name AS name ORDER BY name"
         )
         for record in result:
             print(record["name"])
 
-        station_name = input("Enter a station name: ").strip().lower()
+        station_name = input("==> saisissez le nom d une station: ").strip().lower()
         neighbor_result = session.run(
             """
             MATCH (s:station {name: $station_name})
@@ -27,14 +24,14 @@ with GraphDatabase.driver(uri, auth=(username, password)) as driver:
         ).single()
 
         if neighbor_result is None:
-            print(f"Station not found: {station_name}")
+            print(f"station introuvable: {station_name}")
         else:
-            print(f"Direct connections from {neighbor_result['station']}:")
+            print(f"stations directement relises a {neighbor_result['station']} :")
             for neighbor in neighbor_result["neighbors"]:
                 print(f"- {neighbor}")
 
-        start_name = input("start: ").strip().lower()
-        finish_name = input("destination: ").strip().lower()
+        start_name = input("==> station de depart: ").strip().lower()
+        finish_name = input("==> station d arrivee: ").strip().lower()
         route_result = session.run(
             """
             MATCH path = SHORTEST 1
@@ -47,6 +44,6 @@ with GraphDatabase.driver(uri, auth=(username, password)) as driver:
         ).single()
 
         if route_result is None:
-            print("No route found, check the station names")
+            print("aucun itineraire trouve")
         else:
-            print("route: " + " -> ".join(route_result["stations"]))
+            print("Itineraire : " + " -> ".join(route_result["stations"]))
